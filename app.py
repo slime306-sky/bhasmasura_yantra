@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from markitdown import MarkItDown
 
 BASE_PATH = os.environ.get("BASE_PATH", "/tools/bhasma").rstrip("/")
@@ -56,7 +57,7 @@ TOOLS_REGISTRY = [
 
 @router.get("/")
 async def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/api/health")
@@ -306,6 +307,12 @@ async def convert_universal(file: UploadFile = File(...), target_format: str = F
 app.include_router(router)
 if BASE_PATH:
     app.include_router(router, prefix=BASE_PATH)
+
+ASSETS_DIR = STATIC_DIR / "assets"
+if ASSETS_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="root-assets")
+    if BASE_PATH:
+        app.mount(f"{BASE_PATH}/assets", StaticFiles(directory=ASSETS_DIR), name="base-assets")
 
 
 if __name__ == "__main__":
